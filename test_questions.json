@@ -1,0 +1,22 @@
+[
+    "hi",
+    "what's 2+2",
+    "what time is it in Tokyo right now",
+    "tell me a joke",
+    "summarize: the cat sat on the mat",
+    "what's the capital of France",
+    "who wrote Romeo and Juliet",
+    "translate 'good morning' to Spanish",
+    "what's the weather usually like in Lahore in July",
+    "name three primary colors",
+    "write a python function that reverses a string",
+    "explain the difference between a list and a tuple in python",
+    "prove that sqrt(2) is irrational",
+    "write SQL to find the second-highest salary in an employees table",
+    "what's the time complexity of merge sort and why",
+    "debug this: for i in range(10) print(i)",
+    "explain recursion with an example in 5 sentences",
+    "convert 101101 in binary to decimal and show working",
+    "write a regular expression matching emails",
+    "design a REST API for a todo app in 6 endpoints"
+]
