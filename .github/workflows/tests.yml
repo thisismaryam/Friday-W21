@@ -16,10 +16,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pytest
-        run: python -m pip install --upgrade pip pytest
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pytest requests
 
-      - name: Run private-mode tests (no network)
+      - name: Run router tests (no network)
         env:
           FRIDAY_PRIVATE: "0"
-        run: python -m pytest tests/test_private_mode.py -v
+        run: python -m pytest tests/test_router.py -v
