@@ -1,21 +1,15 @@
-"""FRIDAY router: sort, limit, retry, fall back, trip."""
-from __future__ import annotations
 import re
-import time
 
 
 class Busy(Exception):
-    """The big model is rate-limited / temporarily unavailable."""
     pass
 
 
 class Down(Exception):
-    """The big model is down or misconfigured."""
     pass
 
 
 def is_hard(question: str) -> bool:
-    """Cheap rule: True if the question likely needs the big model. No model calls."""
     q = question.lower().strip()
     if len(q) > 120:
         return True
@@ -34,11 +28,10 @@ def is_hard(question: str) -> bool:
 
 
 def ask(question, big, small, limit, sleep):
-    """Always tries big first. Retries a Busy once. Falls back on timeout, Down, or second Busy."""
     try:
         return {"answer": big(question, limit), "fallback": False}
     except Busy:
-        sleep(1.0)  # exactly one pause
+        sleep(1.0)
         try:
             return {"answer": big(question, limit), "fallback": False}
         except (Busy, Down, TimeoutError):
@@ -48,8 +41,6 @@ def ask(question, big, small, limit, sleep):
 
 
 class Breaker:
-    """Trips after 3 consecutive failures. Skips big for 60s, then allows one test."""
-
     def __init__(self, threshold=3, cooldown=60.0):
         self.threshold = threshold
         self.cooldown = cooldown
