@@ -23,3 +23,7 @@ jobs:
         env:
           FRIDAY_PRIVATE: "0"
         run: python -m pytest tests/test_router.py -v
+        
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0

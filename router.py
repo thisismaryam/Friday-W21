@@ -1,5 +1,6 @@
 """FRIDAY router: sort, limit, retry, fall back, trip."""
 from __future__ import annotations
+import re
 import time
 
 
@@ -12,19 +13,21 @@ class Down(Exception):
 
 
 def is_hard(question: str) -> bool:
-    """Cheap rule: True if the question likely needs the big model.
-    Never calls a model. Uses only length, keywords, code signs.
-    """
     q = question.lower().strip()
     if len(q) > 120:
         return True
+
     hard_words = (
         "prove", "derive", "debug", "write a", "write code", "sql",
         "algorithm", "complexity", "explain why", "design", "regex",
         "convert", "step by step", "show working",
     )
-    if any(w in q for w in hard_words):
-        return True
+
+    # Use regex word boundaries (\b) to match whole words only
+    for w in hard_words:
+        if re.search(r'\b' + re.escape(w) + r'\b', q):
+            return True
+
     code_signs = ("```", "def ", "for ", "while ", "select ", "{", "}")
     if any(s in question for s in code_signs):
         return True
@@ -87,25 +90,26 @@ class Breaker:
             self.failures = 0  # reset streak; we're now open
 
 
-def route(question, big, small, limit, breaker, now, sleep):
-    """The router FRIDAY uses."""
+def route(question, big, small, limit, breaker, now_func, sleep):
+    """now_func is a callable that returns the current time (e.g., time.time)"""
     if not is_hard(question):
         return {"answer": small(question), "fallback": False, "lane": "small"}
 
-    if not breaker.allow(now):
-        # breaker open: skip big, fall back honestly
+    current_time = now_func()  # Get the actual float value
+
+    if not breaker.allow(current_time):
         return {"answer": small(question), "fallback": True,
                 "lane": "small", "note": "(big model resting — answered by small model)"}
 
     try:
         result = ask(question, big, small, limit, sleep)
-    except Exception as e:
-        breaker.record(False, now)
+    except (Busy, Down, TimeoutError) as e:
+        breaker.record(False, now_func())
         return {"answer": small(question), "fallback": True, "lane": "small",
                 "note": f"(big model failed: {type(e).__name__} — answered by small model)"}
 
-    # record outcome: fallback means big failed
-    breaker.record(not result["fallback"], now)
+    breaker.record(not result["fallback"], now_func())
+
     if result["fallback"]:
         result["lane"] = "small"
         result["note"] = "(answered by small model)"

@@ -63,3 +63,22 @@ def test_breaker_trips_and_recovers():
     assert b.allow(now) is False
     b.record(True, now)
     assert b.allow(now + 1) is True
+
+
+def test_breaker_recovery_through_route():
+    b = Breaker()
+    clock = FakeClock()
+    def dead_big(q, limit): raise Down("dead")
+    def small(q): return "SMALL"
+
+    # Trip the breaker with 3 failures
+    for _ in range(3):
+        route("write a python function", dead_big,
+              small, 1.0, b, clock.now, clock.sleep)
+        clock.t += 1
+
+    assert b.allow(clock.now()) is False
+
+    # Advance clock 60s, it should allow one test through
+    clock.t += 60.0
+    assert b.allow(clock.now()) is True
