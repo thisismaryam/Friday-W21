@@ -22,7 +22,7 @@ def is_hard(question: str) -> bool:
         if re.search(r'\b' + re.escape(w) + r'\b', q):
             return True
     code_signs = ("```", "def ", "for ", "while ", "select ", "{", "}")
-    if any(s in question for s in code_signs):
+    if any(s in q for s in code_signs):
         return True
     return False
 

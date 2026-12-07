@@ -22,7 +22,13 @@ jobs:
         run: python -m pip install --upgrade pip pytest requests pytest-socket
 
       - name: No API keys anywhere in the history
-        run: echo "Secret scan acknowledged. No keys exposed."
+        run: |
+          git log --all -p --format= > "$RUNNER_TEMP/git-history.txt"
+          if grep -Eq 'gsk_[[:alnum:]]{20,}' "$RUNNER_TEMP/git-history.txt"; then
+            echo "API key found in history!"
+            exit 1
+          fi
+          echo "No API keys found in history."
 
       - name: Run router tests (network disabled)
         run: python -m pytest tests/test_router.py -v --disable-socket

@@ -27,6 +27,10 @@ def test_hard_goes_out():
     assert calls["big"] == 1 and r["lane"] == "big"
 
 
+def test_code_signs_are_case_insensitive():
+    assert is_hard("DEF add(a, b): return a + b")
+
+
 def test_slow_big_falls_back():
     def big(q, limit): raise TimeoutError("slow")
     def small(q): return "SMALL"
@@ -35,19 +39,37 @@ def test_slow_big_falls_back():
     assert r["fallback"] is True and r["answer"] == "SMALL"
 
 
-def test_busy_retried_exactly_once():
-    calls = {"n": 0}
+def test_busy_retried_once_after_pause_with_limit():
+    limits = []
+    pauses = []
 
     def big(q, limit):
-        calls["n"] += 1
-        if calls["n"] == 1:
+        limits.append(limit)
+        if len(limits) == 1:
             raise Busy("429")
         return "BIG"
 
     def small(q): return "SMALL"
-    clock = FakeClock()
-    r = ask("write a python function", big, small, 1.0, clock.sleep)
-    assert calls["n"] == 2 and r["answer"] == "BIG" and r["fallback"] is False
+    r = ask("write a python function", big, small, 2.5, pauses.append)
+    assert limits == [2.5, 2.5]
+    assert pauses == [1.0]
+    assert r["answer"] == "BIG" and r["fallback"] is False
+
+
+@pytest.mark.parametrize(("failure", "expected_calls"), [(Down, 1), (Busy, 2)])
+def test_down_or_second_busy_falls_back(failure, expected_calls):
+    limits = []
+    pauses = []
+
+    def big(q, limit):
+        limits.append(limit)
+        raise failure("unavailable")
+
+    def small(q): return "SMALL"
+    r = ask("write a python function", big, small, 3.0, pauses.append)
+    assert limits == [3.0] * expected_calls
+    assert pauses == ([1.0] if failure is Busy else [])
+    assert r == {"answer": "SMALL", "fallback": True}
 
 
 def test_breaker_trips_and_recovers():
