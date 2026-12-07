@@ -31,6 +31,11 @@ def test_code_signs_are_case_insensitive():
     assert is_hard("DEF add(a, b): return a + b")
 
 
+@pytest.mark.parametrize("question", ['x = 3', 'print("hello")', "IMPORT math"])
+def test_common_code_signs_are_hard(question):
+    assert is_hard(question)
+
+
 def test_slow_big_falls_back():
     def big(q, limit): raise TimeoutError("slow")
     def small(q): return "SMALL"
