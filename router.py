@@ -1,10 +1,13 @@
+import re
+
+
 class Busy(Exception):
     pass
+
 
 class Down(Exception):
     pass
 
-import re
 
 def is_hard(question: str) -> bool:
     q = question.lower().strip()
@@ -23,6 +26,7 @@ def is_hard(question: str) -> bool:
         return True
     return False
 
+
 def ask(question, big, small, limit, sleep):
     try:
         return {"answer": big(question, limit), "fallback": False}
@@ -34,6 +38,7 @@ def ask(question, big, small, limit, sleep):
             return {"answer": small(question), "fallback": True}
     except (Down, TimeoutError):
         return {"answer": small(question), "fallback": True}
+
 
 class Breaker:
     def __init__(self, threshold=3, cooldown=60.0):
@@ -66,12 +71,13 @@ class Breaker:
         elif self.failures >= self.threshold:
             self.opened_at = now
 
+
 def route(question, big, small, limit, breaker, now_func, sleep):
     if not is_hard(question):
         return {"answer": small(question), "fallback": False, "lane": "small"}
 
     current_time = now_func()
-    
+
     if not breaker.allow(current_time):
         return {"answer": small(question), "fallback": True,
                 "lane": "small", "note": "(big model resting — answered by small model)"}
@@ -84,7 +90,7 @@ def route(question, big, small, limit, breaker, now_func, sleep):
                 "note": f"(big model failed: {type(e).__name__} — answered by small model)"}
 
     breaker.record(not result["fallback"], now_func())
-    
+
     if result["fallback"]:
         result["lane"] = "small"
         result["note"] = "(answered by small model)"

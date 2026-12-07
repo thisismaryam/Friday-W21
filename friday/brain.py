@@ -8,6 +8,7 @@ Private mode -> FRIDAY_PRIVATE=1 forces every request to the local runner
                 touch the network anywhere else.
 """
 
+from urllib.parse import urlparse
 import json
 import os
 import urllib.error
@@ -32,8 +33,11 @@ def _local_base() -> str:
 
 
 def _local_chat_url() -> str:
-    # Ollama exposes an OpenAI-compatible chat endpoint here.
-    return _local_base() + "/v1/chat/completions"
+    url = _local_base()
+    if urlparse(url).hostname not in {"localhost", "127.0.0.1", "::1"}:
+        raise LocalRunnerDown(
+            f"Private mode refused a non-local URL ({url}). Nothing was sent.")
+    return url + "/v1/chat/completions"
 
 
 def _post_json(url: str, payload: dict, timeout: float = 30.0) -> dict:
