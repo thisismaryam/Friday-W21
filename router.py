@@ -35,16 +35,10 @@ def is_hard(question: str) -> bool:
 
 
 def ask(question, big, small, limit, sleep):
-    """Same contract as this week's lab 'frozen morning'.
-    - always tries big(question, limit) first
-    - on Busy: sleep(pause) then retry ONCE
-    - on timeout, Down, or a second failure: answers with small(question),
-      returns dict with fallback: True
-    """
     try:
         return {"answer": big(question, limit), "fallback": False}
     except Busy:
-        sleep(1.0)  # pause before the one retry
+        sleep(1.0)  # exactly one pause
         try:
             return {"answer": big(question, limit), "fallback": False}
         except (Busy, Down, TimeoutError):

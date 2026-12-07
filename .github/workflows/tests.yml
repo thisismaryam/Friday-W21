@@ -11,19 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: python -m pip install --upgrade pip pytest requests
+        run: python -m pip install --upgrade pip pytest requests pytest-socket
 
-      - name: Run router tests (no network)
-        env:
-          FRIDAY_PRIVATE: "0"
-        run: python -m pytest tests/test_router.py -v
-        
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Run router tests (network disabled)
+        run: python -m pytest tests/test_router.py -v --disable-socket
