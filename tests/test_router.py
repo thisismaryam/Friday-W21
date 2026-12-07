@@ -1,4 +1,3 @@
-# tests/test_router.py
 import pytest
 from router import ask, is_hard, Breaker, Busy, Down, route
 
@@ -32,7 +31,7 @@ def test_slow_big_falls_back():
     def big(q, limit): raise TimeoutError("slow")
     def small(q): return "SMALL"
     clock = FakeClock()
-    r = ask("hard q", big, small, 1.0, clock.sleep)
+    r = ask("write a python function", big, small, 1.0, clock.sleep)
     assert r["fallback"] is True and r["answer"] == "SMALL"
 
 
@@ -47,7 +46,7 @@ def test_busy_retried_exactly_once():
 
     def small(q): return "SMALL"
     clock = FakeClock()
-    r = ask("hard q", big, small, 1.0, clock.sleep)
+    r = ask("write a python function", big, small, 1.0, clock.sleep)
     assert calls["n"] == 2 and r["answer"] == "BIG" and r["fallback"] is False
 
 
@@ -71,14 +70,11 @@ def test_breaker_recovery_through_route():
     def dead_big(q, limit): raise Down("dead")
     def small(q): return "SMALL"
 
-    # Trip the breaker with 3 failures
     for _ in range(3):
         route("write a python function", dead_big,
               small, 1.0, b, clock.now, clock.sleep)
         clock.t += 1
 
     assert b.allow(clock.now()) is False
-
-    # Advance clock 60s, it should allow one test through
     clock.t += 60.0
     assert b.allow(clock.now()) is True

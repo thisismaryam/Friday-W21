@@ -5,29 +5,28 @@ import time
 
 
 class Busy(Exception):
-    """The big model is rate-limited / temporarily unavailable. Worth retrying."""
+    """The big model is rate-limited / temporarily unavailable."""
+    pass
 
 
 class Down(Exception):
-    """The big model is down or misconfigured. Not worth an immediate retry."""
+    """The big model is down or misconfigured."""
+    pass
 
 
 def is_hard(question: str) -> bool:
+    """Cheap rule: True if the question likely needs the big model. No model calls."""
     q = question.lower().strip()
     if len(q) > 120:
         return True
-
     hard_words = (
         "prove", "derive", "debug", "write a", "write code", "sql",
         "algorithm", "complexity", "explain why", "design", "regex",
-        "convert", "step by step", "show working",
+        "convert", "step by step", "show working"
     )
-
-    # Use regex word boundaries (\b) to match whole words only
     for w in hard_words:
         if re.search(r'\b' + re.escape(w) + r'\b', q):
             return True
-
     code_signs = ("```", "def ", "for ", "while ", "select ", "{", "}")
     if any(s in question for s in code_signs):
         return True
@@ -35,6 +34,7 @@ def is_hard(question: str) -> bool:
 
 
 def ask(question, big, small, limit, sleep):
+    """Always tries big first. Retries a Busy once. Falls back on timeout, Down, or second Busy."""
     try:
         return {"answer": big(question, limit), "fallback": False}
     except Busy:
@@ -54,42 +54,39 @@ class Breaker:
         self.threshold = threshold
         self.cooldown = cooldown
         self.failures = 0
-        self.opened_at = None  # None = closed; float = time it opened
-        self.testing = False   # True when half-open test in flight
+        self.opened_at = None
+        self.testing = False
 
     def allow(self, now: float) -> bool:
         if self.opened_at is None:
-            return True  # closed
+            return True
         if now - self.opened_at >= self.cooldown:
             if not self.testing:
                 self.testing = True
-                return True  # let exactly one test through (half-open)
+                return True
             return False
         return False
 
     def record(self, ok: bool, now: float):
         if ok:
-            # success closes the breaker
             self.failures = 0
             self.opened_at = None
             self.testing = False
             return
         self.failures += 1
         if self.testing:
-            # half-open test failed: re-open for another cooldown
             self.opened_at = now
             self.testing = False
         elif self.failures >= self.threshold:
             self.opened_at = now
-            self.failures = 0  # reset streak; we're now open
+            self.failures = 0
 
 
 def route(question, big, small, limit, breaker, now_func, sleep):
-    """now_func is a callable that returns the current time (e.g., time.time)"""
     if not is_hard(question):
         return {"answer": small(question), "fallback": False, "lane": "small"}
 
-    current_time = now_func()  # Get the actual float value
+    current_time = now_func()
 
     if not breaker.allow(current_time):
         return {"answer": small(question), "fallback": True,
